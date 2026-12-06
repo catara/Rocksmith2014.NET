@@ -1,19 +1,20 @@
 # Rocksmith2014.NET — macOS Apple Silicon Build & Workflow Guide
 
-* **Build Script:** `build-macos.sh` (`v1.0.0`)
-* **Author:** `Gemini.appPkuzsNOv27&catara`
+* **Build Script:** `build-macos.sh` (`b0.1.24.2026-12-06_22:45:19`)
+* **Author:** `Gemini.appNOv27&catara`
 * **Build Version Format:** `b0.1.<buildcounter>.<date&time>`
 * **Target Hardware & OS:** Apple Silicon (`arm64`) running **macOS 27.2 / 27.2.1**
 
 ---
 
 ## 1. Purpose of This Fork & Setup
+- to streamline a little the build process (e.g. include info on Tab/Package creation process; quick reconvert to open source format)
 
 This fork builds **Rocksmith2014.NET**—focusing on **DLC Builder** and its core libraries (`Rocksmith2014.Common`, `Rocksmith2014.PSARC`, `Rocksmith2014.DLCProject`, and `Rocksmith2014.Audio`)—natively on Apple Silicon (`osx-arm64`).
 
 * **Native Apple Silicon (`osx-arm64`) Execution:** Compiles natively for `osx-arm64` and removes dependencies on `x86_64` / Rosetta 2 components.
 * **Runs on .NET 11 (`net11.0`):** Uses `DOTNET_ROLL_FORWARD=LatestMajor` and `--roll-forward LatestMajor` so `.NET 11` runs cleanly without requiring `.NET 10`.
-* **Editor on Fire (EoF) & DLC Builder Workflow:** Streamlines native `.app` bundle creation, `ww2ogg` / `revorb` audio conversion, and `cdlc_meta.ini` metadata carry-over into `toolkit.version` (`Package Comment:`).
+* **DLC Builder Workflow:** Streamlines native `.app` bundle creation, `ww2ogg` / `revorb` audio conversion, and `cdlc_meta.ini` metadata carry-over ifrom **Editor on Fire (EoF) into `toolkit.version` (`Package Comment:`). Additionally it allows calling external tools for conversion to open source non rocksmith containers (i.e. https://github.com/catara/psarc2feedpak/releases/tag/initial)
 
 ---
 
