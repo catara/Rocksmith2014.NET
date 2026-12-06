@@ -171,113 +171,174 @@ let private generalConfig state dispatch =
     ]
 
 let private pathsConfig state dispatch focusedSetting =
-    vStack [
-        headerWithLine "ProfilePath" false
+    let candidatePsarcApp =
+        if state.Config.Psarc2FeedpakPath.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then
+            state.Config.Psarc2FeedpakPath
+        else
+            Path.Combine(state.Config.Psarc2FeedpakPath, "psarc2feedpak.app")
+    let psarcAppExists = Directory.Exists(candidatePsarcApp) || File.Exists(candidatePsarcApp)
 
-        DockPanel.create [
-            DockPanel.children [
-                iconButton Media.Icons.folderOpen [
-                    DockPanel.dock Dock.Right
-                    Button.margin (0., 4.)
-                    Button.onClick (fun _ -> Dialog.ProfileFile |> ShowDialog |> dispatch)
+    ScrollViewer.create [
+        ScrollViewer.maxHeight 460.
+        ScrollViewer.padding (0., 0., 10., 28.)
+        ScrollViewer.content (
+            vStack [
+                headerWithLine "ProfilePath" false
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> Dialog.ProfileFile |> ShowDialog |> dispatch)
+                        ]
+
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.validation (fun path ->
+                                if String.IsNullOrEmpty(path) then
+                                    true
+                                else
+                                    String.endsWith "_PRFLDB" path)
+                            FixedTextBox.validationErrorMessage (translate "ProfileFilenameValidationError")
+                            FixedTextBox.text state.Config.ProfilePath
+                            FixedTextBox.onTextChanged (SetProfilePath >> EditConfig >> dispatch)
+                            FixedTextBox.placeHolderText (translate "ProfilePathPlaceholder")
+                            FixedTextBox.autoFocus (Option.contains FocusedSetting.ProfilePath focusedSetting)
+                        ]
+                    ]
                 ]
 
-                FixedTextBox.create [
-                    FixedTextBox.margin (0., 4.)
-                    FixedTextBox.validation (fun path ->
-                        if String.IsNullOrEmpty(path) then
-                            true
-                        else
-                            String.endsWith "_PRFLDB" path)
-                    FixedTextBox.validationErrorMessage (translate "ProfileFilenameValidationError")
-                    FixedTextBox.text state.Config.ProfilePath
-                    FixedTextBox.onTextChanged (SetProfilePath >> EditConfig >> dispatch)
-                    FixedTextBox.placeHolderText (translate "ProfilePathPlaceholder")
-                    FixedTextBox.autoFocus (Option.contains FocusedSetting.ProfilePath focusedSetting)
+                headerWithLine "TestFolder" false
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> FolderTarget.TestBuilds |> Dialog.FolderTarget |> ShowDialog |> dispatch)
+                        ]
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.text state.Config.TestFolderPath
+                            FixedTextBox.placeHolderText (translate "TestFolderPlaceholder")
+                            FixedTextBox.onTextChanged (SetTestFolderPath >> EditConfig >> dispatch)
+                            FixedTextBox.autoFocus (Option.contains FocusedSetting.TestFolder focusedSetting)
+                        ]
+                    ]
+                ]
+
+                headerWithLine "DLCFolder" true
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> FolderTarget.Dlc |> Dialog.FolderTarget |> ShowDialog |> dispatch)
+                        ]
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.text state.Config.DlcFolderPath
+                            FixedTextBox.onTextChanged (SetDlcFolderPath >> EditConfig >> dispatch)
+                            FixedTextBox.autoFocus (Option.contains FocusedSetting.DLCFolder focusedSetting)
+                        ]
+                    ]
+                ]
+
+                headerWithLine "WwiseConsolePath" true
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> Dialog.WwiseConsole |> ShowDialog |> dispatch)
+                        ]
+
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.placeHolderText (translate "WwiseConsolePathPlaceholder")
+                            FixedTextBox.text (Option.toObj state.Config.WwiseConsolePath)
+                            FixedTextBox.onTextChanged (SetWwiseConsolePath >> EditConfig >> dispatch)
+                            FixedTextBox.onLostFocus (fun e ->
+                                let t = e.Source :?> TextBox
+                                if Directory.Exists(t.Text) then
+                                    tryFindWwiseExecutable t.Text
+                                    |> Option.iter (SetWwiseConsolePath >> EditConfig >> dispatch))
+                        ]
+                    ]
+                ]
+
+                headerWithLine "FontGeneratorPath" false
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> Dialog.FontGeneratorPath |> ShowDialog |> dispatch)
+                        ]
+
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.text (Option.toObj state.Config.FontGeneratorPath)
+                            FixedTextBox.onTextChanged (SetFontGeneratorPath >> EditConfig >> dispatch)
+                        ]
+                    ]
+                ]
+
+                headerWithLine "Psarc2FeedpakPath" false
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> Dialog.Psarc2FeedpakPath |> ShowDialog |> dispatch)
+                        ]
+
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.text state.Config.Psarc2FeedpakPath
+                            FixedTextBox.onTextChanged (SetPsarc2FeedpakPath >> EditConfig >> dispatch)
+                        ]
+                    ]
+                ]
+
+                CheckBox.create [
+                    CheckBox.margin (0., 4., 0., 8.)
+                    CheckBox.isEnabled psarcAppExists
+                    CheckBox.isChecked (psarcAppExists && state.Config.AutoConvertToFeedpak)
+                    CheckBox.onIsCheckedChanged (SetAutoConvertToFeedpak >> EditConfig >> dispatch)
+                    CheckBox.content (
+                        TextBlock.create [
+                            TextBlock.text (translate "AutoConvertToFeedpak")
+                            TextBlock.textWrapping TextWrapping.Wrap
+                        ]
+                    )
+                ]
+
+                headerWithLine "EditorOnFirePath" false
+
+                DockPanel.create [
+                    DockPanel.children [
+                        iconButton Media.Icons.folderOpen [
+                            DockPanel.dock Dock.Right
+                            Button.margin (0., 4.)
+                            Button.onClick (fun _ -> Dialog.EditorOnFirePath |> ShowDialog |> dispatch)
+                        ]
+
+                        FixedTextBox.create [
+                            FixedTextBox.margin (0., 4.)
+                            FixedTextBox.text (Option.toObj state.Config.EditorOnFirePath)
+                            FixedTextBox.onTextChanged (SetEditorOnFirePath >> EditConfig >> dispatch)
+                        ]
+                    ]
                 ]
             ]
-        ]
-
-        headerWithLine "TestFolder" false
-
-        DockPanel.create [
-            DockPanel.children [
-                iconButton Media.Icons.folderOpen [
-                    DockPanel.dock Dock.Right
-                    Button.margin (0., 4.)
-                    Button.onClick (fun _ -> FolderTarget.TestBuilds |> Dialog.FolderTarget |> ShowDialog |> dispatch)
-                ]
-                FixedTextBox.create [
-                    FixedTextBox.margin (0., 4.)
-                    FixedTextBox.text state.Config.TestFolderPath
-                    FixedTextBox.placeHolderText (translate "TestFolderPlaceholder")
-                    FixedTextBox.onTextChanged (SetTestFolderPath >> EditConfig >> dispatch)
-                    FixedTextBox.autoFocus (Option.contains FocusedSetting.TestFolder focusedSetting)
-                ]
-            ]
-        ]
-
-        headerWithLine "DLCFolder" true
-
-        DockPanel.create [
-            DockPanel.children [
-                iconButton Media.Icons.folderOpen [
-                    DockPanel.dock Dock.Right
-                    Button.margin (0., 4.)
-                    Button.onClick (fun _ -> FolderTarget.Dlc |> Dialog.FolderTarget |> ShowDialog |> dispatch)
-                ]
-                FixedTextBox.create [
-                    FixedTextBox.margin (0., 4.)
-                    FixedTextBox.text state.Config.DlcFolderPath
-                    FixedTextBox.onTextChanged (SetDlcFolderPath >> EditConfig >> dispatch)
-                    FixedTextBox.autoFocus (Option.contains FocusedSetting.DLCFolder focusedSetting)
-                ]
-            ]
-        ]
-
-        headerWithLine "WwiseConsolePath" true
-
-        DockPanel.create [
-            DockPanel.children [
-                iconButton Media.Icons.folderOpen [
-                    DockPanel.dock Dock.Right
-                    Button.margin (0., 4.)
-                    Button.onClick (fun _ -> Dialog.WwiseConsole |> ShowDialog |> dispatch)
-                ]
-
-                FixedTextBox.create [
-                    FixedTextBox.margin (0., 4.)
-                    FixedTextBox.placeHolderText (translate "WwiseConsolePathPlaceholder")
-                    FixedTextBox.text (Option.toObj state.Config.WwiseConsolePath)
-                    FixedTextBox.onTextChanged (SetWwiseConsolePath >> EditConfig >> dispatch)
-                    FixedTextBox.onLostFocus (fun e ->
-                        let t = e.Source :?> TextBox
-                        if Directory.Exists(t.Text) then
-                            tryFindWwiseExecutable t.Text
-                            |> Option.iter (SetWwiseConsolePath >> EditConfig >> dispatch))
-                ]
-            ]
-        ]
-
-        headerWithLine "FontGeneratorPath" false
-
-        DockPanel.create [
-            DockPanel.children [
-                iconButton Media.Icons.folderOpen [
-                    DockPanel.dock Dock.Right
-                    Button.margin (0., 4.)
-                    Button.onClick (fun _ -> Dialog.FontGeneratorPath |> ShowDialog |> dispatch)
-                ]
-
-                FixedTextBox.create [
-                    FixedTextBox.margin (0., 4.)
-                    FixedTextBox.text (Option.toObj state.Config.FontGeneratorPath)
-                    FixedTextBox.onTextChanged (SetFontGeneratorPath >> EditConfig >> dispatch)
-                ]
-            ]
-        ]
+        )
     ]
-
 let private importConfig state dispatch =
     let localize conv =
         match conv with

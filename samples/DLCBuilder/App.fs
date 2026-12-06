@@ -25,7 +25,9 @@ type App() =
                 if File.Exists(Configuration.exitCheckFilePath) then
                     try File.Delete(Configuration.exitCheckFilePath) with _ -> ()
 
-            desktopLifetime.MainWindow <- MainWindow(desktopLifetime.Args)
+            let mainWindow = MainWindow(desktopLifetime.Args)
+            desktopLifetime.MainWindow <- mainWindow
+            mainWindow.Show()
             base.OnFrameworkInitializationCompleted()
         | _ ->
             ()

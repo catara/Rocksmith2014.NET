@@ -158,6 +158,9 @@ type ConfigEdit =
     | SetDlcFolderPath of string
     | SetWwiseConsolePath of string
     | SetFontGeneratorPath of string
+    | SetPsarc2FeedpakPath of string
+    | SetAutoConvertToFeedpak of bool
+    | SetEditorOnFirePath of string
     | SetAutoVolume of bool
     | SetAutoAudioConversion of bool
     | SetShowAdvanced of bool
@@ -255,6 +258,8 @@ type Dialog =
     | ToneInject
     | WwiseConsole
     | FontGeneratorPath
+    | Psarc2FeedpakPath
+    | EditorOnFirePath
     | CoverArt
     | AudioFile of isCustom: bool
     | PreviewFile

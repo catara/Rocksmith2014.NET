@@ -1,5 +1,6 @@
 module DLCBuilder.ReleasePackageBuilder
 
+open System
 open System.IO
 open Rocksmith2014.DLCProject
 open Rocksmith2014.Common.Manifest
@@ -124,8 +125,51 @@ let buildReplacePsarc quickEditData config project =
 
         return BuildCompleteType.ReplacePsarc, Map.empty
     }
+// Copies the generated PC .psarc path to clipboard and launches psarc2feedpak.app non-blockingly
+let convertToFeedpakIfEnabled (config: Configuration) (packagePaths: string array) : unit =
+    let candidateApp =
+        if config.Psarc2FeedpakPath.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then
+            config.Psarc2FeedpakPath
+        else
+            Path.Combine(config.Psarc2FeedpakPath, "psarc2feedpak.app")
+    let appExists = Directory.Exists(candidateApp) || File.Exists(candidateApp)
+    let existingPsarcs = packagePaths |> Array.filter File.Exists
+    let targetPsarc =
+        existingPsarcs
+        |> Array.tryFind (fun p -> p.EndsWith("_p.psarc", StringComparison.OrdinalIgnoreCase))
+        |> Option.orElseWith (fun () -> Array.tryHead existingPsarcs)
 
+    match config.AutoConvertToFeedpak, appExists, targetPsarc with
+    | true, true, Some psarcPath ->
+        try
+            if OperatingSystem.IsMacOS() then
+                let pbPsi =
+                    System.Diagnostics.ProcessStartInfo(
+                        "pbcopy",
+                        RedirectStandardInput = true,
+                        UseShellExecute = false
+                    )
+                use pbProc = System.Diagnostics.Process.Start(pbPsi)
+                if notNull pbProc then
+                    pbProc.StandardInput.Write(psarcPath)
+                    pbProc.StandardInput.Close()
+                    pbProc.WaitForExit()
+
+            let psi = System.Diagnostics.ProcessStartInfo()
+            psi.FileName <- "open"
+            psi.ArgumentList.Add("-a")
+            psi.ArgumentList.Add(candidateApp)
+            psi.UseShellExecute <- false
+            psi.CreateNoWindow <- true
+            let _ = System.Diagnostics.Process.Start(psi)
+            ()
+        with ex ->
+            System.Diagnostics.Debug.WriteLine($"Failed to launch psarc2feedpak: {ex.Message}")
+            ()
+    | _ ->
+        ()
 let executePostBuildTasks (config: Configuration) (currentPlatform: Platform) (project: DLCProject) (packagePaths: string array) =
+    convertToFeedpakIfEnabled config packagePaths
     for copyTask in config.PostReleaseBuildTasks do
         let baseTargetPath = copyTask.TargetPath
         let targetDirectory =

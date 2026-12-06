@@ -1,4 +1,4 @@
-module DLCBuilder.Views.AboutMessage
+﻿module DLCBuilder.Views.AboutMessage
 
 open Avalonia.Controls
 open Avalonia.Controls.Shapes
@@ -57,6 +57,18 @@ let view dispatch =
                         OpenWithShell "https://github.com/iminashi/Rocksmith2014.NET"
                         |> dispatch)
                 ]
+
+                // Fork GitHub Link (catara fork attribution added for macOS arm64 / .NET 11 build)
+                TextBlock.create [
+                    TextBlock.text "Fork: https://github.com/catara/Rocksmith2014.NET"
+                    TextBlock.classes [ "link" ]
+                    TextBlock.margin 4.
+                    TextBlock.onTapped (fun ev ->
+                        ev.Handled <- true
+                        OpenWithShell "https://github.com/catara/Rocksmith2014.NET"
+                        |> dispatch)
+                ]
             ]
         ]
     ] |> generalize
+

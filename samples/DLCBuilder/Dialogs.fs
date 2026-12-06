@@ -313,6 +313,14 @@ let showDialog (window: Window) (dialogType: Dialog) (state: State) : Cmd<Msg> =
         | Dialog.FontGeneratorPath ->
             openFileDialog title FileFilter.Executable None (SetFontGeneratorPath >> EditConfig)
 
+        | Dialog.Psarc2FeedpakPath ->
+            let initialDir = state.Config.Psarc2FeedpakPath |> Option.ofString
+            openFolderDialog title initialDir (SetPsarc2FeedpakPath >> EditConfig)
+
+        | Dialog.EditorOnFirePath ->
+            let initialDir = state.Config.EditorOnFirePath |> Option.bind (fun p -> if Directory.Exists(p) then Some p else Option.ofString (Path.GetDirectoryName(p)))
+            openFileDialog title FileFilter.Executable initialDir (SetEditorOnFirePath >> EditConfig)
+
         | Dialog.AddArrangements ->
             openMultiFileDialog title FileFilter.XML projectDirectory AddArrangements
 

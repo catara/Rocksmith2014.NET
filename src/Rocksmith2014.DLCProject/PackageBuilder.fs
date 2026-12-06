@@ -172,12 +172,119 @@ let private build (buildData: BuildData) (progress: unit -> unit) (targetPath: T
             entry $"gfxassets/album_art/album_%s{key}_%i{dds.Size}.dds" (readFile dds.Path))
         |> toDisposableList
 
+    // Formats cdlc_meta.ini values into the ordered positional Package Comment template
+    // followed by the comma-separated field list schema.
+    let tryGetCdlcMetaComment (project: DLCProject) =
+        let schemaFields =
+            [|
+                "Author"
+                "DLC_Name"
+                "TrackNo"
+                "Version"
+                "CDLCID"
+                "txt_EoFPath"
+                "YBLink"
+                "BasedOnYB"
+                "BasedOnCF"
+                "TabLinks"
+                "Spotify"
+                "Description"
+                "toDo"
+                "ToneDetails"
+                "SaveInVerisonInfo"
+                "SaveInDB"
+                "SaveRemotely"
+                "SaveRemotelyPath"
+                "PackageDate"
+                "UpdateDate"
+                "BasedOn_GP"
+                "Songtitle"
+                "Artist"
+                "Album"
+                "PackageDetails"
+                "BasedOn_RB"
+                "Has_Slide"
+                "CF_Author"
+                "Has_Acoustic"
+                "NOTProductionReady"
+            |]
+
+        let candidateDirs =
+            [
+                for arr in project.Arrangements do
+                    match arr with
+                    | Instrumental inst when not (String.IsNullOrWhiteSpace inst.XmlPath) ->
+                        yield Path.GetDirectoryName(inst.XmlPath)
+                        match inst.CustomAudio with
+                        | Some audio when not (String.IsNullOrWhiteSpace audio.Path) ->
+                            yield Path.GetDirectoryName(audio.Path)
+                        | _ -> ()
+                    | Vocals v when not (String.IsNullOrWhiteSpace v.XmlPath) ->
+                        yield Path.GetDirectoryName(v.XmlPath)
+                    | Showlights s when not (String.IsNullOrWhiteSpace s.XmlPath) ->
+                        yield Path.GetDirectoryName(s.XmlPath)
+                    | _ -> ()
+                if not (String.IsNullOrWhiteSpace project.AlbumArtFile) then
+                    yield Path.GetDirectoryName(project.AlbumArtFile)
+            ]
+            |> List.filter (fun d -> not (String.IsNullOrWhiteSpace d))
+            |> List.distinct
+
+        let iniPathOpt =
+            candidateDirs
+            |> List.tryPick (fun dir ->
+                let p = Path.Combine(dir, "cdlc_meta.ini")
+                if File.Exists(p) then Some p else None)
+
+        let valuesByKey = System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+
+        match iniPathOpt with
+        | None -> ()
+        | Some iniPath ->
+            for rawLine in File.ReadAllLines(iniPath) do
+                let line = rawLine.Trim()
+                if String.IsNullOrWhiteSpace(line)
+                   || line.StartsWith(";")
+                   || line.StartsWith("#")
+                   || (line.StartsWith("[") && line.EndsWith("]")) then
+                    ()
+                else
+                    let eqIdx = line.IndexOf('=')
+                    if eqIdx > 0 then
+                        let k = line.Substring(0, eqIdx).Trim()
+                        // Sanitize any ';' inside a value so positional field slots do not shift
+                        let v = line.Substring(eqIdx + 1).Trim().Replace(";", ",")
+                        if not (valuesByKey.ContainsKey k) then
+                            valuesByKey[k] <- v
+
+        // Fallback to DLCProject properties if Author / Version / Songtitle / Artist / Album are absent in cdlc_meta.ini
+        let fallbackValue (field: string) =
+            match field with
+            | "Author" -> buildData.Author
+            | "Version" -> project.Version
+            | "Songtitle" -> project.Title.Value
+            | "Artist" -> project.ArtistName.Value
+            | "Album" -> project.AlbumName.Value
+            | _ -> ""
+
+        let orderedValues =
+            schemaFields
+            |> Array.map (fun field ->
+                match valuesByKey.TryGetValue(field) with
+                | true, v when not (String.IsNullOrWhiteSpace v) -> v
+                | _ -> fallbackValue field)
+
+        let valuesPart = String.Join(";", orderedValues)
+        let schemaPart = String.Join(",", schemaFields)
+        $"{valuesPart};{schemaPart};"
+
     use toolkitEntry =
+        let extraMeta = tryGetCdlcMetaComment project
         let str =
-            $"Toolkit version: %s{buildData.BuilderVersion}\n\
+            $"Toolkit version: %s{buildData.BuilderVersion} cataras fork b0.1.19.2026-12-06_22:25:03\n\
               Package Author: %s{buildData.Author}\n\
               Package Version: %s{project.Version}\n\
-              Package Comment: Remastered"
+              Package Comment: %s{extraMeta}"
 
         new MemoryStream(Encoding.UTF8.GetBytes(str))
         |> entry "toolkit.version"

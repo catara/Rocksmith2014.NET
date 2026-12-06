@@ -4,6 +4,7 @@ open Rocksmith2014.Common.Manifest
 open Rocksmith2014.DLCProject
 open Elmish
 open System
+open System.IO
 open ToneGear
 
 let private updateArrangement index updated state =
@@ -238,6 +239,17 @@ let editConfig edit config =
 
     | SetFontGeneratorPath path ->
         { config with FontGeneratorPath = Option.ofString path }
+    | SetPsarc2FeedpakPath path ->
+        let resolved = if String.IsNullOrWhiteSpace path then "/Applications/" else path
+        let candidateApp = if resolved.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then resolved else Path.Combine(resolved, "psarc2feedpak.app")
+        let exists = Directory.Exists(candidateApp) || File.Exists(candidateApp)
+        { config with Psarc2FeedpakPath = resolved; AutoConvertToFeedpak = exists }
+    | SetAutoConvertToFeedpak checkedVal ->
+        let candidateApp = if config.Psarc2FeedpakPath.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then config.Psarc2FeedpakPath else Path.Combine(config.Psarc2FeedpakPath, "psarc2feedpak.app")
+        let exists = Directory.Exists(candidateApp) || File.Exists(candidateApp)
+        { config with AutoConvertToFeedpak = checkedVal && exists }
+    | SetEditorOnFirePath path ->
+        { config with EditorOnFirePath = Option.ofString path }
 
     | SetProfilePath path ->
         { config with ProfilePath = path }

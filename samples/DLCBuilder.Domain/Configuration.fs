@@ -87,6 +87,9 @@ type Configuration =
       Locale: Locale
       WwiseConsolePath: string option
       FontGeneratorPath: string option
+      Psarc2FeedpakPath: string
+      AutoConvertToFeedpak: bool
+      EditorOnFirePath: string option
       CustomAppId: AppId option
       BaseToneNamingScheme: BaseToneNamingScheme
       ProfileCleanerIdParsingParallelism: int
@@ -123,6 +126,9 @@ type Configuration =
           Locale = Locale.Default
           WwiseConsolePath = None
           FontGeneratorPath = None
+          Psarc2FeedpakPath = "/Applications/"
+          AutoConvertToFeedpak = (Directory.Exists("/Applications/psarc2feedpak.app") || File.Exists("/Applications/psarc2feedpak.app"))
+          EditorOnFirePath = None
           CustomAppId = None
           BaseToneNamingScheme = BaseToneNamingScheme.Default
           ProfileCleanerIdParsingParallelism = min 4 Environment.ProcessorCount
@@ -211,6 +217,9 @@ module Configuration =
         member val Locale: string = Locale.Default.ShortName with get, set
         member val WwiseConsolePath: string = String.Empty with get, set
         member val FontGeneratorPath: string = String.Empty with get, set
+        member val Psarc2FeedpakPath: string = "/Applications/" with get, set
+        member val AutoConvertToFeedpak: bool = (Directory.Exists("/Applications/psarc2feedpak.app") || File.Exists("/Applications/psarc2feedpak.app")) with get, set
+        member val EditorOnFirePath: string = String.Empty with get, set
         member val CustomAppId: string = String.Empty with get, set
         member val BaseToneNaming: int = 1 with get, set
         member val ProfileCleanerIdParsingParallelism: int = Configuration.Default.ProfileCleanerIdParsingParallelism with get, set
@@ -231,6 +240,9 @@ module Configuration =
 
     /// Converts a configuration DTO into a configuration record.
     let private fromDto (t: IStringLocalizer) (dto: Dto) =
+        let psarcBase = if String.IsNullOrWhiteSpace dto.Psarc2FeedpakPath then "/Applications/" else dto.Psarc2FeedpakPath
+        let candidateApp = if psarcBase.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then psarcBase else Path.Combine(psarcBase, "psarc2feedpak.app")
+        let appExists = Directory.Exists(candidateApp) || File.Exists(candidateApp)
         let platforms =
             if not (dto.ReleasePC || dto.ReleaseMac) then
                 [ PC; Mac ]
@@ -286,6 +298,9 @@ module Configuration =
           Locale = t.LocaleFromShortName dto.Locale
           WwiseConsolePath = Option.ofString dto.WwiseConsolePath
           FontGeneratorPath = Option.ofString dto.FontGeneratorPath
+          Psarc2FeedpakPath = psarcBase
+          AutoConvertToFeedpak = dto.AutoConvertToFeedpak && appExists
+          EditorOnFirePath = Option.ofString dto.EditorOnFirePath
           CustomAppId = AppId.ofString dto.CustomAppId
           BaseToneNamingScheme = baseToneNaming
           ProfileCleanerIdParsingParallelism = dto.ProfileCleanerIdParsingParallelism
@@ -345,6 +360,9 @@ module Configuration =
             SaveDebugFiles = config.SaveDebugFiles,
             WwiseConsolePath = Option.toObj config.WwiseConsolePath,
             FontGeneratorPath = Option.toObj config.FontGeneratorPath,
+            Psarc2FeedpakPath = config.Psarc2FeedpakPath,
+            AutoConvertToFeedpak = config.AutoConvertToFeedpak,
+            EditorOnFirePath = Option.toObj config.EditorOnFirePath,
             CustomAppId = customAppId,
             BaseToneNaming = baseToneNaming,
             ProfileCleanerIdParsingParallelism = config.ProfileCleanerIdParsingParallelism,
