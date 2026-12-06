@@ -74,3 +74,10 @@ This fork builds **Rocksmith2014.NET**—focusing on **DLC Builder** and its cor
 | `b0.1.17.2026-12-06_22:11:01` | 2026-12-06 22:11 | osx-arm64 (Release) | Automated build via build-macos.sh |
 | `b0.1.18.2026-12-06_22:21:56` | 2026-12-06 22:21 | osx-arm64 (Release) | Automated build via build-macos.sh |
 | `b0.1.19.2026-12-06_22:25:03` | 2026-12-06 22:25 | osx-arm64 (Release) | Automated build via build-macos.sh |
+| `b0.1.20.2026-12-06_22:28:54` | 2026-12-06 22:28 | osx-arm64 (Release) | Automated build via build-macos.sh |
+| `b0.1.21.2026-12-06_22:30:21` | 2026-12-06 22:30 | osx-arm64 (Release) | Automated build via build-macos.sh |
+| `b0.1.22.2026-12-06_22:40:24` | 2026-12-06 22:40 | osx-arm64 (Release) | Automated build via build-macos.sh |
+| `b0.1.23.2026-12-06_22:43:45` | 2026-12-06 22:43 | osx-arm64 (Release) | Automated build via build-macos.sh |
+| `b0.1.24.2026-12-06_22:45:19` | 2026-12-06 22:45 | osx-arm64 (Release) | Automated build via build-macos.sh |
+
+- **v0.1.5.2026-12-06_22:49:26** — Added `-i` / `--input` and positional `.psarc` auto-load support in `psarc2feedpak/gui.py` (rebuilt into `/Applications/psarc2feedpak.app`), updated `convertToFeedpakIfEnabled` in `samples/DLCBuilder.Domain/Building/ReleasePackageBuilder.fs` to pass `--args -i <psarcPath>` without touching the clipboard, and enabled `AutoConvertToFeedpak` in `~/.rs2-dlcbuilder/config.json`.

@@ -125,7 +125,7 @@ let buildReplacePsarc quickEditData config project =
 
         return BuildCompleteType.ReplacePsarc, Map.empty
     }
-// Copies the generated PC .psarc path to clipboard and launches psarc2feedpak.app non-blockingly
+// Launches psarc2feedpak.app and passes the generated PC .psarc path via -i
 let convertToFeedpakIfEnabled (config: Configuration) (packagePaths: string array) : unit =
     let candidateApp =
         if config.Psarc2FeedpakPath.EndsWith(".app", StringComparison.OrdinalIgnoreCase) then
@@ -142,29 +142,19 @@ let convertToFeedpakIfEnabled (config: Configuration) (packagePaths: string arra
     match config.AutoConvertToFeedpak, appExists, targetPsarc with
     | true, true, Some psarcPath ->
         try
-            if OperatingSystem.IsMacOS() then
-                let pbPsi =
-                    System.Diagnostics.ProcessStartInfo(
-                        "pbcopy",
-                        RedirectStandardInput = true,
-                        UseShellExecute = false
-                    )
-                use pbProc = System.Diagnostics.Process.Start(pbPsi)
-                if notNull pbProc then
-                    pbProc.StandardInput.Write(psarcPath)
-                    pbProc.StandardInput.Close()
-                    pbProc.WaitForExit()
-
             let psi = System.Diagnostics.ProcessStartInfo()
             psi.FileName <- "open"
             psi.ArgumentList.Add("-a")
             psi.ArgumentList.Add(candidateApp)
+            psi.ArgumentList.Add("--args")
+            psi.ArgumentList.Add("-i")
+            psi.ArgumentList.Add(psarcPath)
             psi.UseShellExecute <- false
             psi.CreateNoWindow <- true
             let _ = System.Diagnostics.Process.Start(psi)
             ()
         with ex ->
-            System.Diagnostics.Debug.WriteLine($"Failed to launch psarc2feedpak: {ex.Message}")
+            System.Diagnostics.Debug.WriteLine($"Failed to pass PC psarc to psarc2feedpak: {ex.Message}")
             ()
     | _ ->
         ()
